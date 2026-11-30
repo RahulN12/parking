@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #f3f6f4;
+  color: #112b22;
+  --green: #075442;
+  --border: #c9d9d2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+header {
+  min-height: 64px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border-bottom: 1px solid var(--border);
+}
+h1 { margin: 0; flex: 1; font-size: 1.25rem; }
+h2 { margin: 0 0 12px; font-size: 1.05rem; }
+main { display: flex; flex-direction: column; gap: 12px; max-width: 880px; margin: auto; padding: 14px; }
+section, #status {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+#home { display: grid; gap: 12px; margin-top: clamp(24px, 12vh, 110px); padding: 22px; }
+#home h2 { font-size: clamp(1.6rem, 5vw, 2.3rem); margin: 0 0 8px; }
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.secondary { background: #edf5f1; border-color: var(--border); color: #123d30; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #267eb3; }
+form { display: flex; gap: 8px; }
+input { min-width: 0; flex: 1; padding: 8px; border: 1px solid #8ca59a; border-radius: 8px; font: inherit; }
+#status { margin: 0; }
+#map { min-height: 215px; height: 48vh; max-height: 590px; border-radius: 12px; border: 1px solid var(--border); }
+ul { list-style: none; padding: 0; margin: 0; }
+#suggestions, #parking-list { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+#suggestions { margin-top: 8px; }
+li button { width: 100%; text-align: left; }
+#chosen, #guidance { margin-bottom: 0; }
+#route-summary { margin: 0 0 10px; font-weight: 650; }
+#guidance { padding: 12px; background: #edf5f1; border-radius: 8px; font-size: 1.08rem; }
+details { margin-top: 10px; }
+ol { padding-left: 24px; }
+ol li { margin: 8px 0; }
+.parking-pin {
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #075442;
+  color: white;
+  font: bold 16px system-ui;
+  box-shadow: 0 1px 4px #0006;
+}
+.parking-pin.selected { background: #723900; }
+body.driving #map { height: 54vh; }
+body.driving #status { order: -2; }
+body.driving #route { order: -1; }
+.credits { margin: 10px 0 0; font-size: .8rem; }

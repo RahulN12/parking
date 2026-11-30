@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; connect-src https://photon.komoot.io https://overpass-api.de https://overpass.private.coffee https://routing.openstreetmap.de; base-uri 'none'; form-action 'none'">
+  <title>Parking</title>
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="parking.css">
+  <script defer src="leaflet/leaflet.js"></script>
+  <script defer src="services.js"></script>
+  <script defer src="parking.js"></script>
+</head>
+<body>
+  <header>
+    <button type="button" id="back" class="secondary" hidden>Back</button>
+    <h1>Parking</h1>
+    <button type="button" id="reset" class="secondary" hidden>Reset</button>
+  </header>
+  <main>
+    <section id="home">
+      <h2>Where would you like to park?</h2>
+      <button type="button" id="nearby">Find parking</button>
+      <button type="button" id="custom" class="secondary">Custom location</button>
+    </section>
+    <section id="search" hidden>
+      <form id="search-form" role="search">
+        <input id="query" type="search" aria-label="Search for an address or place" placeholder="Address or place" enterkeyhint="search" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <ul id="suggestions" aria-label="Suggested locations" hidden></ul>
+      <p id="chosen" hidden></p>
+    </section>
+    <p id="status" role="status" hidden></p>
+    <div id="map" aria-label="Parking map" hidden></div>
+    <section id="route" aria-label="Driving route" hidden>
+      <p id="route-summary"></p>
+      <button type="button" id="drive">Start driving</button>
+      <button type="button" id="stop" class="secondary" hidden>Stop driving</button>
+      <p id="guidance" role="status" hidden></p>
+      <details id="directions"><summary>Route directions</summary><ol id="steps"></ol></details>
+      <p class="credits">Routing by OSRM and FOSSGIS · <a href="https://www.openstreetmap.org/fixthemap">Fix the map</a></p>
+    </section>
+    <section id="results" aria-label="Nearby parking" hidden>
+      <h2>Nearby parking</h2>
+      <ul id="parking-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

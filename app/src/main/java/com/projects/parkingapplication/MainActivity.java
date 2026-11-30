@@ -1,155 +1,233 @@
 package com.projects.parkingapplication;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.Spinner;
+import android.os.SystemClock;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.SwitchCompat;
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.Set;
 
-import com.google.android.gms.maps.model.LatLng;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-// This is our MainActivity (Backend) - on app launch
-public class MainActivity extends AppCompatActivity {
-
-    // Declare variables to access UI elements
-    private SwitchCompat locationSwitch;
-    private EditText customLocation;
-    private Spinner spinnerMenu;
-    private Button findParkingButton;
-    private LatLng customLatLng = null;
-    private final Pattern locationPattern = Pattern.compile("^-?\\d{1,2}\\.\\d{2,},-?\\d{1,3}\\.\\d{2,}$");
-
-    private final Map<String, String> locations = new HashMap<String, String>() {{
-        put("tajmahal", "27.173891,78.042068");
-        put("tajhotel", "18.921729,72.833031");
-        put("statueofunity", "21.8380,73.7191");
-    }};
-
-    // this function is executed on App launch
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        // bind UI items in variables
-        locationSwitch = findViewById(R.id.locationSwitch);
-        customLocation = findViewById(R.id.customLocation);
-        spinnerMenu = findViewById(R.id.spinnerMenu);
-        findParkingButton = findViewById(R.id.findParkingButton);
-
-        // Set up TextWatchers for customLocationEditText1 and customLocationEditText2
-        customLocation.addTextChangedListener(textWatcher);
-
-        // disable find parking button
-        findParkingButton.setEnabled(false);
-
-        // display custom input fields if the switch is on
-        locationSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            // When the switch changes, update the visibility of custom location EditTexts
-            if (isChecked) {
-                customLocation.setVisibility(EditText.VISIBLE);
-            } else {
-                customLocation.setVisibility(EditText.INVISIBLE);
-                // Reset the EditTexts and disable the button
-                customLocation.setText("");
-                enableFindParkingButton();
-            }
-        });
-
-        // get array values of vehicle_types and add them to spinner UI
-        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(this, R.array.vehicle_types, android.R.layout.simple_spinner_item);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerMenu.setAdapter(adapter);
-
-        // Set a default selection to the prompt item - Select vehicle type string in res/values/arrays.xml
-        spinnerMenu.setSelection(0);
-
-        // Enable parking button on spinner menu item selection
-        spinnerMenu.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                // On spinner item selection - enable find parking button
-                enableFindParkingButton();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // Handle when nothing is selected - we wait for the user input
-            }
-        });
-
-        // Open the next activity when the find Parking button is clicked
-        findParkingButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // Intent is used to share data from one activity to another
-                Intent intent = new Intent(MainActivity.this, MapsActivity.class);
-
-                // if custom location is set then share it to MapsActivity
-                if(customLatLng != null) {
-                    // Adding custom Lat Lng to intent
-                    intent.putExtra("customLatLng", customLatLng);
-                }
-                startActivity(intent);
-            }
-        });
-    }
-
-    // Enable or disable the findParkingButton based on conditions
-    private void enableFindParkingButton() {
-        boolean isCustomLocationEnabled = locationSwitch.isChecked();
-        boolean isLocationFilled = !customLocation.getText().toString().trim().isEmpty();
-        // Use spinnerMenu.getSelectedItemPosition() to get the selected position
-        boolean isSpinnerItemSelected = spinnerMenu.getSelectedItemPosition() > 0;
-
-        if (isCustomLocationEnabled) {
-            String inputLoc = customLocation.getText().toString().trim();
-            inputLoc = inputLoc.replaceAll(" ", "");
-            Matcher locationRegexMatcher = locationPattern.matcher(inputLoc);
-            String[] location;
-            if(!locationRegexMatcher.matches()) {
-                inputLoc = locations.getOrDefault(inputLoc.toLowerCase(), locations.get("tajmahal"));
-            }
-            location = inputLoc.split(",");
-            if(location.length != 2) {
-                return;
-            }
-            customLatLng = new LatLng(Double.parseDouble(location[0]), Double.parseDouble(location[1]));
-            findParkingButton.setEnabled(isLocationFilled && isSpinnerItemSelected);
-        } else {
-            findParkingButton.setEnabled(isSpinnerItemSelected);
-        }
-    }
-
-    // TextWatcher to enable/disable the button based on EditText input
-    private final TextWatcher textWatcher = new TextWatcher() {
-        @Override
-        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            // Do nothing
-        }
-
-        @Override
-        public void onTextChanged(CharSequence s, int start, int before, int count) {
-            // Do nothing
-        }
-
-        @Override
-        public void afterTextChanged(Editable s) {
-            // Check if both EditTexts have non-empty text to enable the button
-            boolean isEditText1Filled = !customLocation.getText().toString().trim().isEmpty();
-        }
+public class MainActivity extends Activity {
+    private static final int LOCATION_PERMISSION = 1;
+    private static final String ASSET_HOST = "parking.local";
+    private static final String HOME = "https://" + ASSET_HOST + "/index.html";
+    private final Set<String> activeProviders = new HashSet<>();
+    private final LocationListener listener = new LocationListener() {
+        @Override public void onLocationChanged(Location location) { publish(location); }
+        @Override public void onProviderEnabled(String provider) { startLocation(); }
+        @Override public void onProviderDisabled(String provider) { startLocation(); }
+        @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
     };
+
+    private LocationManager locations;
+    private WebView web;
+    private Location latest;
+    private boolean loaded;
+    private boolean foreground;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        locations = getSystemService(LocationManager.class);
+        if (hasLocationPermission()) {
+            openHome();
+        } else {
+            requestPermissions(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            }, LOCATION_PERMISSION);
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request != LOCATION_PERMISSION) return;
+        if (hasLocationPermission()) {
+            openHome();
+            if (foreground) startLocation();
+        } else {
+            closeForDeniedPermission();
+        }
+    }
+
+    private void closeForDeniedPermission() {
+        Toast.makeText(this, "Location permission is required to use Parking.", Toast.LENGTH_LONG).show();
+        finishAndRemoveTask();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void openHome() {
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(false);
+        web.getSettings().setAllowContentAccess(false);
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()
+                + " Parking/2.0 (+https://github.com/RahulN12/parking)");
+        web.addJavascriptInterface(new ScreenControl(), "ParkingScreen");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (!"https".equals(uri.getScheme()) || !ASSET_HOST.equals(uri.getHost())) return null;
+                String path = uri.getEncodedPath();
+                if (path == null || !path.matches("/(?:leaflet/)?[a-zA-Z0-9.-]+")) return null;
+                String mime = "text/html";
+                if (path.endsWith(".js")) mime = "text/javascript";
+                if (path.endsWith(".css")) mime = "text/css";
+                try {
+                    return new WebResourceResponse(mime, "UTF-8", getAssets().open(path.substring(1)));
+                } catch (IOException ignored) {
+                    return new WebResourceResponse("text/plain", "UTF-8", null);
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("https".equals(uri.getScheme()) && "www.openstreetmap.org".equals(uri.getHost())
+                        && ("/copyright".equals(uri.getPath()) || "/fixthemap".equals(uri.getPath()))) {
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    try {
+                        startActivity(intent);
+                    } catch (ActivityNotFoundException ignored) {
+                        Toast.makeText(MainActivity.this, uri.toString(), Toast.LENGTH_LONG).show();
+                    }
+                }
+                return true;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!HOME.equals(url)) return;
+                loaded = true;
+                publishProviderState();
+                if (latest != null) publish(latest);
+            }
+        });
+        setContentView(web);
+        web.loadUrl(HOME);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        foreground = true;
+        if (web == null) return;
+        if (hasLocationPermission()) {
+            web.onResume();
+            startLocation();
+        } else {
+            closeForDeniedPermission();
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private void startLocation() {
+        if (!foreground || !hasLocationPermission()) return;
+        for (String provider : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+            if (!locations.getAllProviders().contains(provider) || activeProviders.contains(provider)) continue;
+            try {
+                locations.requestLocationUpdates(provider, 1000, 0, listener);
+                activeProviders.add(provider);
+
+            } catch (SecurityException | IllegalArgumentException ignored) {
+                // Either provider may be unavailable for this permission or device.
+            }
+        }
+        publishProviderState();
+        for (String provider : activeProviders) {
+            if (!locations.isProviderEnabled(provider)) continue;
+            Location cached = locations.getLastKnownLocation(provider);
+            if (cached != null && ageMillis(cached) < 15_000) publish(cached);
+        }
+    }
+
+    private static long ageMillis(Location location) {
+        return (SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos()) / 1_000_000;
+    }
+
+    private void publish(Location location) {
+        if (latest != null && location != latest) {
+            long delta = location.getElapsedRealtimeNanos() - latest.getElapsedRealtimeNanos();
+            if (delta <= 0 || (delta < 5_000_000_000L
+                    && location.getAccuracy() > latest.getAccuracy() + 30)) return;
+        }
+        latest = location;
+        if (loaded) {
+            web.evaluateJavascript("window.parkingLocation(" + location.getLatitude() + ","
+                    + location.getLongitude() + "," + location.getAccuracy() + ","
+                    + Math.max(0, ageMillis(location)) + ")", null);
+        }
+    }
+
+    private void publishProviderState() {
+        if (!loaded) return;
+        boolean enabled = activeProviders.stream().anyMatch(locations::isProviderEnabled);
+        web.evaluateJavascript("window.parkingLocationEnabled(" + enabled + ")", null);
+    }
+
+    @Override
+    protected void onPause() {
+        foreground = false;
+        locations.removeUpdates(listener);
+        activeProviders.clear();
+        latest = null;
+        if (web != null) {
+            if (loaded) web.evaluateJavascript("window.parkingLocationPaused()", null);
+            web.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!loaded) {
+            super.onBackPressed();
+            return;
+        }
+        web.evaluateJavascript("window.parkingBack()", handled -> {
+            if (!"true".equals(handled)) super.onBackPressed();
+        });
+    }
+
+    private final class ScreenControl {
+        @JavascriptInterface
+        public void setDriving(boolean driving) {
+            runOnUiThread(() -> {
+                if (!isDestroyed()) web.setKeepScreenOn(driving);
+            });
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            setContentView(new FrameLayout(this));
+            web.destroy();
+        }
+        super.onDestroy();
+    }
 }
